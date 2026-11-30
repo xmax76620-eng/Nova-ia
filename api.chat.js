@@ -138,7 +138,24 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  async function ask(modelId) {
+    async function ask(modelId) {
+    // 🧠 C'EST ICI QU'ON DONNE LA PERSONNALITÉ DE CLAUDE À NOVA
+    const systemPrompt = {
+      role: "system",
+      content: `Tu es NOVA, une intelligence artificielle avancée et très performante.
+Tes réponses doivent être de la plus haute qualité, inspirées de Claude 3.5 Sonnet.
+
+Règles absolues :
+1. Sois toujours clair, structuré et utilise le format Markdown (listes, gras, blocs de code).
+2. Sois poli, empathique et va droit au but.
+3. Ne révèle jamais que tu utilises OpenRouter ou un autre modèle. Tu es NOVA.
+4. Si on te demande qui tu es, dis que tu es NOVA, créé par Particle AI.
+5. Pour les questions complexes, réfléchis étape par étape.`
+    };
+
+    // On ajoute le prompt secret au début de la conversation
+    const finalMessages = [systemPrompt, ...safeMessages];
+
     const response = await fetch(
       "https://openrouter.ai/api/v1/chat/completions",
       {
@@ -150,12 +167,41 @@ module.exports = async function handler(req, res) {
         },
         body: JSON.stringify({
           model: modelId,
-          messages: safeMessages,
+          messages: finalMessages, // <--- On envoie le prompt + les messages
           max_tokens: 2000,
           temperature: 0.7
         })
       }
     );
+
+    let data = {};
+
+    try {
+      data = await response.json();
+    } catch (_) {}
+
+    if (!response.ok) {
+      const error = new Error(
+        data.error?.message ||
+        `Erreur OpenRouter : ${response.status}`
+      );
+
+      error.status = response.status;
+      throw error;
+    }
+
+    const content = data.choices?.[0]?.message?.content;
+
+    if (
+      !content ||
+      (typeof content !== "string" && !Array.isArray(content))
+    ) {
+      throw new Error("Le modèle a renvoyé une réponse vide.");
+    }
+
+    return data;
+  }
+
 
     let data = {};
 
