@@ -4,7 +4,7 @@ export default async function handler(req, res) {
   const BASE = "https://apihub.agnes-ai.com";
   const MODEL = "agnes-video-2.5-flash";
 
-  if (!API_KEY) {sk-6bPfjBeLNIKSxJczqgH132zAfOM6LjPD2h84AjNhNS9WU31i
+  if (!API_KEY) {
     return res.status(500).json({
       error: "Clé AGNES_API_KEY absente dans Vercel."
     });
